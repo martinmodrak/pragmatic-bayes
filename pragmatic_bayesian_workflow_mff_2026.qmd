@@ -1,0 +1,571 @@
+---
+title: "Pragmatic Bayesian Workflow"
+format: 
+  revealjs:
+    theme: [default, custom.scss]
+    incremental: true
+    slide-number: true
+author: Martin Modrák
+execute: 
+  cache: true
+date: 2026-12-07
+---
+
+<!--
+Notes to improve next time:
+Frequentist calibration example - it has Bayesian methods, but shows freq calibration
+"one coherent approach" not emphasized enough
+Didn't really mention on philosophical commitments to nature of probability
+More emphasize that I want to solve problems - typically estimation problems
+-->
+
+
+
+# What is this about? {background-color="black" background-image=img/Night-sky-milky-way-galaxy-astrophotography_-_West_Virginia_-_ForestWander.jpg}
+
+:::{.image-source}
+Modified from <a href="https://commons.wikimedia.org/wiki/File:Night-sky-milky-way-galaxy-astrophotography_-_West_Virginia_-_ForestWander.jpg">http://www.ForestWander.com</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/us/deed.en">CC BY-SA 3.0 US</a>, via Wikimedia Commons,
+https://mc-stan.org/bayesplot/
+:::
+
+
+```{r setup, include=FALSE}
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+theme_set(theme_minimal(base_size = 20))
+cache_dir <- "sim_cache"
+```
+
+
+## Pragmatic
+
+Solving [_problems_]{.highlight1} $\gg$ philosophical [_purity_]{.highlight2}.
+
+
+:::{.fragment}
+### Contrast with full _Bayesian epistemology_
+:::
+:::{.fragment}
+No shaming our subjective/objective Bayesian friends!
+:::
+:::{.fragment}
+
+Epistemology / philsci is not solved
+:::
+:::{.fragment}
+
+### Can we do Bayesian [_statistics_]{.highlight1} without committing to Bayesian [_philosophy_]{.highlight2}?
+:::
+
+
+## Pragmatic: a collection of ideas
+
+You can like some and reject other ideas
+
+:::{.fragment}
+Bayesian probability as a [_coherent_]{.highlight1} base
+:::
+
+:::{.notes}
+Coherency sources: 
+- every uncertainty is a probability distribution - no need to distinguish between parameters and other variables
+- distributions represented by draws -> transforming trivial
+
+You can do most/all of the same things in frequentist world, but it often requires special work for individual cases.
+:::
+
+## The book
+
+![](img/9780367490188.png)
+
+[https://avehtari.github.io/Bayesian-Workflow/](https://avehtari.github.io/Bayesian-Workflow/)
+
+:::{.notes}
+Gelman : Theoretical stastic is the theory of applied statistics
+
+PDF free online!
+:::
+
+## Other Influences
+
+Stan community more broadly
+
+Deborah Mayo
+
+Berna Devezer
+
+Danielle J. Navarro
+
+:::{.notes}
+Mayo : severe testing
+
+Gelman : Theoretical stastic is the theory of applied statistics
+
+Stan : solve problems
+
+Devezer : pluralism, rigour
+
+Navarro : hypothesis testing
+
+And many others
+:::
+
+## What's next
+
+- Bayesian computation without Bayesian philosophy
+- Workflow - getting things right
+  - Prior
+  - Likelihood
+  - Computation
+
+# Part 1: Bayes without the philosophy {class=part-title}
+
+# Briefly on theory {background-image=img/Triang-cyl-sph4.svg.png background-color="black"}
+
+:::{.image-source}
+<a href="https://commons.wikimedia.org/wiki/File:Triang-cyl-sph4.svg">Ag2gaeh</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, via Wikimedia Commons
+:::
+
+## Frequentist calibration
+
+#### (continuous parameter)
+
+- Confidence interval: 
+  - For [any fixed]{.highlight1} parameter value, $x\%$ CI contains the true value [at least]{.highlight2} $x\%$ of the time.
+  - Worst case
+  - Usually conservative approximation
+
+:::{.notes}
+Replacing the inequality with strict equality would make the interval not exist in many cases.
+
+Generalizes to confidence sets.
+:::
+
+## Bayesian calibration
+
+#### (continuous parameter)
+
+- Credible interval
+  - [Averaged]{.highlight1} over the prior, $x\%$ CrI contains the true value [exactly]{.highlight2} $x\%$ of the time.
+  - Specific values may lead to low coverage
+  - Usually exact*
+
+:::{.fragment}
+Frequentist properties of Bayesian methods are worth investigating
+:::
+
+:::{.notes}
+Typically MCMC, so not "exact computation", but we get an imprecise value for the "exact bound"
+
+For discrete parameters need to convert to probability statements
+:::
+
+## Frequentist calibration example
+
+$$
+y \sim \text{Binomial}(20, \theta)
+$$
+
+:::{.fragment}
+```{r binomial-prop}
+source("binomial_proportion_coverage.R")
+```
+:::
+
+## Other inference goals
+
+### Frequentist Test = inverted confidence interval
+
+:::{.fragment}
+### Bayes factor = calibrated posterior model probability
+:::
+
+:::{.notes}
+We can more or less convert every uncertainty statement into confidence/credible interval
+
+squared error, bias not here
+
+
+:::
+
+# Outfrequenting the freq {background-image=img/tail_probs.jpg}
+
+:::{.image-source}
+Modified from <a href="https://commons.wikimedia.org/wiki/File:Null-hypothesis-region-eng.png">Smahdavi4</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, via Wikimedia Commons
+:::
+
+## Bayes approximates freq
+
+:::{.fragment}
+### [Bernstein-von Mises](https://en.wikipedia.org/wiki/Bernstein%E2%80%93von_Mises_theorem)
+:::
+:::{.fragment}
+
+We do not live in asymptotic utopia
+:::
+
+## Most freq methods are approximations!
+
+- ML + Normal approximation
+- ML + profile likelihood 
+  - $\chi^2$ asymptotics of the likelihood-ratio test
+  - Computationally expensive! 
+  
+:::{.notes}
+Prove that CLT holds
+
+They are valid only in the asymptotic utopia
+
+For profile likelihood, finding a single confidence bound is slightly more costly than fitting the model
+  -> large lme4 model, profiling takes more time than a Bayes fit
+
+Bonus for penalized: problems at boundary values
+:::
+
+## Bayes as a freq tool - example
+
+Fitting a negative binomial model, with 4 observations per group:
+
+Frequentist via `MASS` package:
+
+```r
+MASS::glm.nb(y ~ group, data = data)
+```
+
+Frequentist via `gamlss` package:
+
+```r
+gamlss::gamlss(y ~ group, family = "NBI")
+```
+
+
+Bayesian with flat prior via `brms` package:
+
+```r
+brms::brm(y ~ group, data = data, family = "negbinomial", 
+  prior = brms::prior("", class = "Intercept"))
+```
+
+## Frequentist tools don't attain correct coverage of CIs
+
+```{r bayes-freq}
+coverage_cache_file <- file.path(cache_dir, "nb_coverage.rds")
+if(!file.exists(coverage_cache_file)) {
+  source("nb_coverage.R")
+} 
+
+nb_coverage_df <- readRDS(coverage_cache_file)
+
+nb_coverage_df |> 
+  filter(!is.na(ci_low), !is.na(ci_high)) |> 
+  mutate(covered = b >= ci_low & b <= ci_high) |> 
+  group_by(method, b, phi) |> 
+  summarise(coverage = mean(covered),
+            n_covered = sum(covered),
+            coverage_low = qbeta(0.025, n_covered, n() - n_covered + 1),
+            coverage_high = qbeta(0.975, n_covered + 1 , n() - n_covered ),
+            .groups = "drop"
+  ) |> 
+  ggplot()  + aes(x = b, ymin = coverage_low, y = coverage, ymax = coverage_high) +
+  geom_hline(color = "orangered", yintercept = 0.95) +
+  geom_ribbon(fill = "#888", alpha = 0.3) +
+  geom_line() + facet_grid(method~phi, labeller = "label_both") + 
+  scale_x_continuous("True fold change") + theme(strip.text.y = element_text(size = 10))
+```
+
+
+:::{.notes}
+Bayesin 95% credible intervals (via brms/rstarm) provide good frequentist properties where
+freq tools do not.
+
+“The frequentist theory of Bayesian statistics” https://staff.science.uva.nl/b.j.k.kleijn/bkleijn-book-work-in-progress-Sep2022.pdf
+https://www.jstor.org/stable/pdf/27028770.pdf (dense paper version)
+:::
+
+## It is hard to be a frequentist! 
+
+### (with [exact]{.highlight1} [finite-sample]{.highlight2} guarantees)
+
+- Exact freq computation is _very hard_
+- Freq properties hard to empirically check
+- Bayesian computation can be verified empirically ([SBC](https://doi.org/10.1214/23-BA1404), [Yao et al.](https://arxiv.org/abs/2305.14593))
+
+:::{.notes}
+Freq. properties cannot be exhaustively checked empirically
+Bayesian computation can be (SBC + Yao approach)
+
+If we both do Laplace approximations, is there any difference?
+
+checking lme4 results with rstanarm
+:::
+
+
+# Aligning inferences with scientific questions {background-color="black" background-image=img/Custom_Made_Globes.jpg}
+
+:::{.image-source}
+<a href="https://commons.wikimedia.org/wiki/File:Cartographic_Publishing_-_Custom_Made_Globes_(NBY_5792).jpg">Bergin, Jerry</a>, Public domain, via Wikimedia Commons
+:::
+
+## Rich models 
+
+- Varying scale between groups already difficult in freq
+
+- Differential equations
+
+- hidden Markov models
+
+- Simulation-based inference (Bayesflow workshop yesterday)
+
+:::{.notes}
+HMMs: Hype Vianey
+:::
+
+## Rich inferences
+
+Inferences on derived quantities, prediction intervals?
+
+- Just compute per sample! 
+
+- Some questions don’t have freq answers without regularization (e.g. mean of general distribution). 
+  - Once you regularize, you may as well do Bayes.
+
+:::{.notes}
+Inference on linear combinations of parameters is already annoying in freq.
+
+Building freq prediction intervals with finite-sample guarantees is hard!
+:::
+
+# Part II - Workflow  {class=part-title}
+
+## Not just a single model
+
+##
+
+![](img/workflow.jpg)
+
+# Pragmatic Bayesian tests their assumptions {background-color="black" background-image=img/Test.jpeg}
+
+:::{.image-source}
+<a href="https://commons.wikimedia.org/wiki/File:Test_(student_assessment).jpeg">KF</a>, Public domain, via Wikimedia Commons
+:::
+
+## Which assumptions?
+
+### All of them
+
+- Prior
+- Likelihood
+- Computation
+
+:::{.notes}
+Defensible prior often easy to find
+
+One coherent approach!
+
+Assumptions can be tested also in freq, but less obviously.
+:::
+
+# Checking your priors
+
+## Roles of prior in Bayesian workflow
+
+- Precisely encode prior belief (rare!)
+- Avoid pathological parts of the parameter space
+- Identify otherwise non/weakly identified parts of the model
+
+## Broadly defensible weakly informative priors
+
+- Everybody will agree that values in the tails of the prior are ridiculous.
+- $N(0, 1)$ on the log scale is often _very_ wide
+- Blood pressure is never $10^4$
+
+:::{.notes}
+N(0,1) -> -2;+2 -> 7.3 fold change
+:::
+
+## Prior predictive checks
+
+- Simulate parameters from the prior
+- Simulate data from the parameters
+- Summarise
+- Repeat
+
+<!-- ## Prior sensitivity-->
+
+## Example prior predictive
+
+Logistic regression:
+
+$$
+\begin{aligned}
+\text{logit}(P(y &= 1)) = \beta X & \\
+\beta &\sim N(0, 1)  &X \sim \text{Bernoulli}\left(\frac{1}{2}\right)
+\end{aligned}
+$$
+
+![](img/prior_predictive_logistic.jpg)
+
+## Example prior predictive II
+![](img/prior_predictive_gp.jpg)
+
+# Checking your likelihood
+
+## Posterior predictive checks
+
+- Compute posterior
+- For each posterior draw, simulate/predict a dataset
+- Visualize/summarise
+
+## Example posterior predictive
+
+![](img/posterior_predictive_simple.jpg)
+
+<!--
+## LOO
+
+Leave-one-out cross validation
+
+For pp-checks
+
+k-hat diagnostic
+-->
+
+# Checking your computation
+
+## General convergence diagnostics
+
+- $\widehat{R}$ - rank folded variant
+- ESS
+
+## Divergent transitions
+
+- Specifically for HMC/NUTS
+- Conservation of energy as a check
+
+
+## Modern Bayesian computation succeeds or fails loudly {.single-point}
+
+## Simulation-based calibration checking
+
+$$
+p_\text{SBC}(y, \theta, \tilde\theta) = p_\text{prior}(\tilde\theta) p_\text{obs}(y \mid \tilde\theta) p_\text{post}(\theta \mid y) = \\
+p_\text{prior}(\tilde\theta) p_\text{obs}(y \mid \tilde\theta)  \frac{p_\text{prior}(\theta) p_\text{obs}(y \mid \theta)}{p_\text{marg}(y)}
+$$
+
+$$
+\forall y \in Y, \theta, \tilde\theta \in \Theta: p_\text{SBC}(y, \theta, \tilde\theta) = p_\text{SBC}(y, \tilde\theta, \theta).
+$$
+
+
+
+:::{.notes}
+Note how the freq NB GLMs fail, but give no warning
+:::
+
+
+# Other stuff you can do with your model
+
+- Compute anything
+- Leave-one-out cross validation ([`loo`](https://mc-stan.org/loo/) package)
+  - Compute without refitting
+  - $\hat{k}$ diagnostic
+
+# Part III - Concluding remarks {class=part-title}
+
+# My personal non-reasons to use Bayes {background-color="black" background-image=img/West_Africa.jpg}
+
+:::{.image-source}
+<a href="https://commons.wikimedia.org/wiki/File:West_Africa_(2175061620).jpg">Steve Evans from Citizen of the World</a>, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>, via Wikimedia Commons
+:::
+
+:::{.notes}
+Philosophical arguments that I find not very practically useful.
+:::
+
+## Prior information 
+
+No!
+
+:::{.fragment}
+We can rarely elicit and express precise enough priors
+:::
+
+## Sequential updating? 
+
+No!
+
+:::{.fragment}
+In practice just fit a big model to all data.
+:::
+
+
+## Epistemology? 
+
+No!
+
+:::{.fragment}
+Severity of tests matters.
+:::
+
+:::{.fragment}
+Especially no to Bayes factors.
+:::
+
+# Why I use Bayesian tools {.lower background-color="black" background-image=img/EXCITE_2024.jpg} 
+
+:::{.image-source}
+<a href="https://commons.wikimedia.org/wiki/File:EXCITE_2024-_Launch_and_Recovery_(SVS14726_-_5_-_EXCITE_Balloon_Inflates).jpg">NASA&#039;s Scientific Visualization Studio - Advocates in Manpower Management, Inc./Sophia Roberts, University of Maryland College Park/Jeanette Kazmierczak</a>, Public domain, via Wikimedia Commons
+:::
+
+## Pragmatic reasons
+
+- Useful!
+- One coherent approach!
+- Workflow!
+- Finite sample guarantees!
+- Rich models!
+
+# Conclusion
+
+<!-- ## --> 
+
+
+## I am hiring!
+
+Work on "ggplot for Bayesian statistics" with Paul Bürkner (author of brms)
+
+:::{.fragment}
+Ask me/email me
+:::
+
+## Thanks for your attention!
+
+:::: {.columns}
+
+::::: {.column width="50%"}
+Slide & simulation sources:   
+[https://github.com/martinmodrak/pragmatic-bayes](https://github.com/martinmodrak/pragmatic-bayes)
+
+:::{.qrcode}
+```{r qr, fig.width=3,fig.height=3}
+plot(qrcode::qr_code("https://github.com/martinmodrak/pragmatic-bayes"))
+```
+:::
+
+:::::
+::::: {.column width="50%"}
+
+Come work with me:
+
+Martin Modrák @ 2. LF UK
+
+:::{.qrcode}
+```{r qr2, fig.width=3,fig.height=3}
+plot(qrcode::qr_code("https://www.martinmodrak.cz/grammo-call/"))
+```
+:::
+
+:::::
+
+::::

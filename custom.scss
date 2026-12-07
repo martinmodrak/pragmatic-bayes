@@ -4,6 +4,16 @@ $body-bg: #fff;
 
 /*-- scss:rules --*/
 
+.part-title h1 {
+  font-size: 150%;
+  font-style: italic;
+}
+
+div.column {
+  position: relative;
+  height: 100%;
+}
+
 .image-source {
   text-align: right;
   font-size:12pt;

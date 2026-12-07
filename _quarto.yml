@@ -2,4 +2,4 @@ project:
   type: website
   output-dir: docs
   render: 
-    - pragmatic_bayes_karolinska_2025.qmd
+    - pragmatic_bayes_workflow_mff_2026.qmd
